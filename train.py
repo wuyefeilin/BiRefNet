@@ -64,12 +64,12 @@ logger.info(f'batch size: {config.batch_size}')
 def prepare_dataloader(dataset: torch.utils.data.Dataset, batch_size: int, to_be_distributed=False, is_train=True):
     if to_be_distributed:
         return torch.utils.data.DataLoader(
-            dataset=dataset, batch_size=batch_size, num_workers=min(config.num_workers, batch_size), pin_memory=True,
+            dataset=dataset, batch_size=batch_size, num_workers=min(config.num_workers, batch_size)*4, pin_memory=True,
             shuffle=False, sampler=DistributedSampler(dataset), drop_last=True
         )
     else:
         return torch.utils.data.DataLoader(
-            dataset=dataset, batch_size=batch_size, num_workers=min(config.num_workers, batch_size, 0), pin_memory=True,
+            dataset=dataset, batch_size=batch_size, num_workers=min(config.num_workers, batch_size, 0)*4, pin_memory=True,
             shuffle=is_train, drop_last=True
         )
 
