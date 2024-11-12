@@ -1,11 +1,12 @@
 #!/bin/bash
 # Run script
 # Settings of training & test for different tasks.
-method="$1"
-echo $method
+devices=$1
+ckpt_dir=$2
+
 task=$(python3 config.py --print_task)
 case "${task}" in
-    "sky1000") epochs=150 && val_last=50 && step=5 ;;
+    "sky") epochs=150 && val_last=150 && step=5 ;;
     "DIS5K") epochs=600 && val_last=50 && step=5 ;;
     "COD") epochs=150 && val_last=50 && step=5 ;;
     "HRSOD") epochs=150 && val_last=50 && step=5 ;;
@@ -13,11 +14,8 @@ case "${task}" in
     "General-2K") epochs=250 && val_last=30 && step=2 ;;
     "Matting") epochs=100 && val_last=30 && step=2 ;;
 esac
-testsets=NO     # Non-existing folder to skip.
-# testsets=TE-COD10K   # for COD
 
 # Train
-devices=$2
 nproc_per_node=$(echo ${devices%%,} | grep -o "," | wc -l)
 
 to_be_distributed=`echo ${nproc_per_node} | awk '{if($e > 0) print "True"; else print "False";}'`
@@ -29,15 +27,15 @@ then
     echo "Multi-GPU mode received..."
     CUDA_VISIBLE_DEVICES=${devices} \
     torchrun --nproc_per_node $((nproc_per_node+1)) --master_port=${3:-8999} \
-    train.py --ckpt_dir ckpt/${method} --epochs ${epochs} \
-        --testsets ${testsets} \
+    train.py --ckpt_dir ${ckpt_dir} \
+        --epochs ${epochs} \
         --dist ${to_be_distributed} \
         --resume xx/xx-epoch_244.pth
 else
     echo "Single-GPU mode received..."
     CUDA_VISIBLE_DEVICES=${devices} \
-    python train.py --ckpt_dir ckpt/${method} --epochs ${epochs} \
-        --testsets ${testsets} \
+    python train.py --ckpt_dir ${ckpt_dir} \
+        --epochs ${epochs} \
         --dist ${to_be_distributed} \
         --resume xx/xx-epoch_244.pth
 fi
