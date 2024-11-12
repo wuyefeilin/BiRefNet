@@ -106,11 +106,31 @@ def random_gaussian(image, mean=0.1, sigma=0.35):
     return Image.fromarray(np.uint8(img))
 
 
+# def random_pepper(img, N=0.0015):
+#     img = np.array(img)
+#     noiseNum = int(N * img.shape[0] * img.shape[1])
+#     for i in range(noiseNum):
+#         randX = random.randint(0, img.shape[0] - 1)
+#         randY = random.randint(0, img.shape[1] - 1)
+#         img[randX, randY] = random.randint(0, 1) * 255
+#     return Image.fromarray(img)
+
 def random_pepper(img, N=0.0015):
-    img = np.array(img)
-    noiseNum = int(N * img.shape[0] * img.shape[1])
-    for i in range(noiseNum):
-        randX = random.randint(0, img.shape[0] - 1)
-        randY = random.randint(0, img.shape[1] - 1)
-        img[randX, randY] = random.randint(0, 1) * 255
-    return Image.fromarray(img)
+    # 将PIL图像转换为NumPy数组
+    img_array = np.array(img)
+    
+    # 计算噪声点的数量
+    noiseNum = int(N * img_array.shape[0] * img_array.shape[1])
+    
+    # 生成随机坐标
+    randX = np.random.randint(0, img_array.shape[0], size=noiseNum)
+    randY = np.random.randint(0, img_array.shape[1], size=noiseNum)
+    
+    # 生成随机值（0或255）
+    noise_values = np.random.choice([0, 255], size=(noiseNum, 3))
+    
+    # 应用噪声
+    img_array[randX, randY] = noise_values
+    
+    # 将NumPy数组转换回PIL图像
+    return Image.fromarray(img_array)
