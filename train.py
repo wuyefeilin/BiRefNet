@@ -23,7 +23,6 @@ parser.add_argument('--resume', default=None, type=str, help='path to latest che
 parser.add_argument('--epochs', default=120, type=int)
 parser.add_argument('--trainset', default='DIS5K', type=str, help="Options: 'DIS5K'")
 parser.add_argument('--ckpt_dir', default=None, help='Temporary folder')
-parser.add_argument('--testsets', default='DIS-VD+DIS-TE1+DIS-TE2+DIS-TE3+DIS-TE4', type=str)
 parser.add_argument('--dist', default=False, type=lambda x: x == 'True')
 args = parser.parse_args()
 
@@ -61,12 +60,6 @@ logger.info("datasets: load_all={}, compile={}.".format(config.load_all, config.
 logger.info("Other hyperparameters:"); logger.info(args)
 logger.info(f'batch size: {config.batch_size}')
 
-
-if os.path.exists(os.path.join(config.data_root_dir, args.testsets.strip('+').split('+')[0])):
-    args.testsets = args.testsets.strip('+').split('+')
-else:
-    args.testsets = []
-
 # Init model
 def prepare_dataloader(dataset: torch.utils.data.Dataset, batch_size: int, to_be_distributed=False, is_train=True):
     if to_be_distributed:
@@ -88,15 +81,7 @@ def init_data_loaders(to_be_distributed):
         config.batch_size, to_be_distributed=to_be_distributed, is_train=True
     )
     logger.info("{} batches of train dataloader {} have been created.".format(len(train_loader), config.training_set))
-    test_loaders = {}
-    for testset in args.testsets:
-        _data_loader_test = prepare_dataloader(
-            MyData(datasets=testset, image_size=config.size, is_train=False),
-            config.batch_size_valid, is_train=False
-        )
-        logger.info("{} batches of valid dataloader {} have been created.".format(len(_data_loader_test), testset))
-        test_loaders[testset] = _data_loader_test
-    return train_loader, test_loaders
+    return train_loader
 
 
 def init_models_optimizers(epochs, to_be_distributed):
@@ -143,7 +128,7 @@ class Trainer:
         self, data_loaders, model_opt_lrsch,
     ):
         self.model, self.optimizer, self.lr_scheduler = model_opt_lrsch
-        self.train_loader, self.test_loaders = data_loaders
+        self.train_loader = data_loaders
         if config.out_ref:
             self.criterion_gdt = nn.BCELoss() if not config.use_fp16 else nn.BCEWithLogitsLoss()
 
