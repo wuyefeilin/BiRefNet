@@ -45,6 +45,8 @@ def preproc(image, label, preproc_methods=['flip']):
         image, label = random_crop(image, label)
     if 'rotate' in preproc_methods:
         image, label = random_rotate(image, label)
+    if 'blur' in preproc_methods:
+        image, label = random_blur(image, label)
     if 'enhance' in preproc_methods:
         image = color_enhance(image)
     if 'pepper' in preproc_methods:
@@ -134,3 +136,24 @@ def random_pepper(img, N=0.0015):
     
     # 将NumPy数组转换回PIL图像
     return Image.fromarray(img_array)
+
+def random_blur(img, label):
+    img = np.array(img)
+    label = np.array(label)
+    
+    if random.random() < 0.5:
+        kernel_size = random.randint(1, 4) * 2 + 1
+        kernel_size = (kernel_size, kernel_size)
+        sigma = random.uniform(0.1, 2.0)
+        img = cv2.GaussianBlur(img, kernel_size, sigmaX=sigma, sigmaY=sigma)
+        label = cv2.GaussianBlur(label, kernel_size, sigmaX=sigma, sigmaY=sigma)
+        if random.random() < 0.5:
+            img = cv2.GaussianBlur(img, kernel_size, sigmaX=sigma, sigmaY=sigma)
+        label = cv2.GaussianBlur(label, kernel_size, sigmaX=sigma, sigmaY=sigma)
+        if random.random() < 0.5:
+            img = cv2.GaussianBlur(img, kernel_size, sigmaX=sigma, sigmaY=sigma)
+        label = cv2.GaussianBlur(label, kernel_size, sigmaX=sigma, sigmaY=sigma)
+            
+    return Image.fromarray(img), Image.fromarray(label)
+
+
