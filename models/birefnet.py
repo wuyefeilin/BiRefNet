@@ -69,7 +69,7 @@ class BiRefNet(
             x1 = self.bb.conv1(x); x2 = self.bb.conv2(x1); x3 = self.bb.conv3(x2); x4 = self.bb.conv4(x3)
         else:
             x1, x2, x3, x4 = self.bb(x)
-            if self.config.mul_scl_ipt == 'cat':
+            if self.config.mul_scl_ipt == 'cat':  # 实验利用了两个尺度的拼接
                 B, C, H, W = x.shape
                 x1_, x2_, x3_, x4_ = self.bb(F.interpolate(x, size=(H//2, W//2), mode='bilinear', align_corners=True))
                 x1 = torch.cat([x1, F.interpolate(x1_, size=x1.shape[2:], mode='bilinear', align_corners=True)], dim=1)
@@ -84,7 +84,8 @@ class BiRefNet(
                 x3 = x3 + F.interpolate(x3_, size=x3.shape[2:], mode='bilinear', align_corners=True)
                 x4 = x4 + F.interpolate(x4_, size=x4.shape[2:], mode='bilinear', align_corners=True)
         class_preds = self.cls_head(self.avgpool(x4).view(x4.shape[0], -1)) if self.training and self.config.auxiliary_classification else None
-        if self.config.cxt:
+        
+        if self.config.cxt:  # swin_l [b, 5760, 32, 32]
             x4 = torch.cat(
                 (
                     *[
@@ -191,22 +192,22 @@ class Decoder(nn.Module):
             patches_batch = self.get_patches_batch(x, x4) if self.split else x
             x4 = torch.cat((x4, self.ipt_blk5(F.interpolate(patches_batch, size=x4.shape[2:], mode='bilinear', align_corners=True))), 1)
         p4 = self.decoder_block4(x4)
-        m4 = self.conv_ms_spvn_4(p4) if self.config.ms_supervision and self.training else None
+        m4 = self.conv_ms_spvn_4(p4) if self.config.ms_supervision and self.training else None  # 输出中间结果的mask
         if self.config.out_ref:
-            p4_gdt = self.gdt_convs_4(p4)
+            p4_gdt = self.gdt_convs_4(p4)  # 获得梯度特征
             if self.training:
                 # >> GT:
                 m4_dia = m4
-                gdt_label_main_4 = gdt_gt * F.interpolate(m4_dia, size=gdt_gt.shape[2:], mode='bilinear', align_corners=True)
+                gdt_label_main_4 = gdt_gt * F.interpolate(m4_dia, size=gdt_gt.shape[2:], mode='bilinear', align_corners=True) # 梯度gt利用预测的mask进行过滤
                 outs_gdt_label.append(gdt_label_main_4)
                 # >> Pred:
-                gdt_pred_4 = self.gdt_convs_pred_4(p4_gdt)
+                gdt_pred_4 = self.gdt_convs_pred_4(p4_gdt)  # 预测梯度
                 outs_gdt_pred.append(gdt_pred_4)
-            gdt_attn_4 = self.gdt_convs_attn_4(p4_gdt).sigmoid()
+            gdt_attn_4 = self.gdt_convs_attn_4(p4_gdt).sigmoid() # 梯度特征注意力
             # >> Finally:
-            p4 = p4 * gdt_attn_4
-        _p4 = F.interpolate(p4, size=x3.shape[2:], mode='bilinear', align_corners=True)
-        _p3 = _p4 + self.lateral_block4(x3)
+            p4 = p4 * gdt_attn_4 
+        _p4 = F.interpolate(p4, size=x3.shape[2:], mode='bilinear', align_corners=True) # 上采样到下一个block
+        _p3 = _p4 + self.lateral_block4(x3)  # 对应backbone的特征进行叠加
 
         if self.config.dec_ipt:
             patches_batch = self.get_patches_batch(x, _p3) if self.split else x
