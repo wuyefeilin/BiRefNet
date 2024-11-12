@@ -53,24 +53,27 @@ class MyData(data.Dataset):
             transforms.Resize(self.data_size[::-1]),
             transforms.ToTensor(),
         ][self.load_all or self.keep_size:])
-        dataset_root = os.path.join(config.data_root_dir, config.task)
+        dataset_root = config.data_root_dir
         # datasets can be a list of different datasets for training on combined sets.
-        self.image_paths = []
+        image_paths = []
         for dataset in datasets.split('+'):
             image_root = os.path.join(dataset_root, dataset, 'image')
-            self.image_paths += [os.path.join(image_root, p) for p in os.listdir(image_root) if any(p.endswith(ext) for ext in valid_extensions)]
+            image_paths += [os.path.join(image_root, p) for p in os.listdir(image_root) if any(p.endswith(ext) for ext in valid_extensions)]
+        self.image_paths = []
         self.label_paths = []
-        for p in self.image_paths:
-            for ext in valid_extensions:
-                ## 'image' and 'alpha' may need modifying
-                p_gt = p.replace('/image/', '/alpha/')[:-(len(p.split('.')[-1])+1)] + ext
-                file_exists = False
-                if os.path.exists(p_gt):
-                    self.label_paths.append(p_gt)
-                    file_exists = True
-                    break
+        for p in image_paths:
+            ## 'image' and 'alpha' may need modifying
+            p_gt = p.replace('/image/', '/alpha/')[:-(len(p.split('.')[-1])+1)] + '.png'
+            if not os.path.exists(p_gt):
+                p_gt = p.replace('/image/', '/alpha_sky/')[:-(len(p.split('.')[-1])+1)] + '.png'
+                
+            if os.path.exists(p_gt):
+                self.label_paths.append(p_gt)
+                self.image_paths.append(p)
+                file_exists = True
             if not file_exists:
                 print('Not exists:', p_gt)
+        print('total datasets: ', len(self.image_paths))
 
         if len(self.label_paths) != len(self.image_paths):
             set_image_paths = set([os.path.splitext(p.split(os.sep)[-1])[0] for p in self.image_paths])

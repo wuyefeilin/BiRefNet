@@ -1,22 +1,22 @@
 import os
 import datetime
 import argparse
+
+import pprint
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.autograd import Variable
-
-from config import Config
-from loss import PixLoss, ClsLoss
-from dataset import MyData
-from models.birefnet import BiRefNet
-from utils import Logger, AverageMeter, set_seed, check_state_dict
-
 from torch.utils.data.distributed import DistributedSampler
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.distributed import init_process_group, destroy_process_group, get_rank
 from torch.cuda import amp
 
+from config import Config
+from loss import PixLoss, ClsLoss
+from dataset import MyData
+from models.birefnet import BiRefNet
+from utils import Logger, AverageMeter, set_seed, check_state_dict, BoardLogger
 
 parser = argparse.ArgumentParser(description='')
 parser.add_argument('--resume', default=None, type=str, help='path to latest checkpoint')
@@ -52,14 +52,17 @@ os.makedirs(args.ckpt_dir, exist_ok=True)
 logger = Logger(os.path.join(args.ckpt_dir, "log.txt"))
 logger_loss_idx = 1
 
+# Init writer
+writer = BoardLogger(args.ckpt_dir, img_interval=500)
+
 # log model and optimizer params
 # logger.info("Model details:"); logger.info(model)
 logger.info("datasets: load_all={}, compile={}.".format(config.load_all, config.compile))
 logger.info("Other hyperparameters:"); logger.info(args)
-print('batch size:', config.batch_size)
+logger.info(f'batch size: {config.batch_size}')
 
 
-if os.path.exists(os.path.join(config.data_root_dir, config.task, args.testsets.strip('+').split('+')[0])):
+if os.path.exists(os.path.join(config.data_root_dir, args.testsets.strip('+').split('+')[0])):
     args.testsets = args.testsets.strip('+').split('+')
 else:
     args.testsets = []
@@ -84,14 +87,14 @@ def init_data_loaders(to_be_distributed):
         MyData(datasets=config.training_set, image_size=config.size, is_train=True),
         config.batch_size, to_be_distributed=to_be_distributed, is_train=True
     )
-    print(len(train_loader), "batches of train dataloader {} have been created.".format(config.training_set))
+    logger.info("{} batches of train dataloader {} have been created.".format(len(train_loader), config.training_set))
     test_loaders = {}
     for testset in args.testsets:
         _data_loader_test = prepare_dataloader(
             MyData(datasets=testset, image_size=config.size, is_train=False),
             config.batch_size_valid, is_train=False
         )
-        print(len(_data_loader_test), "batches of valid dataloader {} have been created.".format(testset))
+        logger.info("{} batches of valid dataloader {} have been created.".format(len(_data_loader_test), testset))
         test_loaders[testset] = _data_loader_test
     return train_loader, test_loaders
 
@@ -243,7 +246,7 @@ class Trainer:
                     _gdt_pred = nn.functional.interpolate(_gdt_pred, size=_gdt_label.shape[2:], mode='bilinear', align_corners=True).sigmoid()
                     _gdt_label = _gdt_label.sigmoid()
                     loss_gdt = self.criterion_gdt(_gdt_pred, _gdt_label) if _idx == 0 else self.criterion_gdt(_gdt_pred, _gdt_label) + loss_gdt
-                # self.loss_dict['loss_gdt'] = loss_gdt.item()
+                self.loss_dict['loss_gdt'] = loss_gdt.item()
             if None in class_preds_lst:
                 loss_cls = 0.
             else:
@@ -280,6 +283,7 @@ class Trainer:
                 self.optimizer_d.zero_grad()
                 adv_loss_d.backward()
                 self.optimizer_d.step()
+        writer.log_total("train/prediction", im=inputs, gt=gts, pred=scaled_preds[-1].sigmoid(), gt_grad=_gdt_label, pred_grad=_gdt_pred)
 
     def train_epoch(self, epoch):
         global logger_loss_idx
@@ -297,6 +301,7 @@ class Trainer:
                 self.pix_loss.lambdas_pix_last['mae'] *= 0.9
 
         for batch_idx, batch in enumerate(self.train_loader):
+            writer.update_global_step()
             self._train_batch(batch)
             # Logger
             if batch_idx % 20 == 0:
@@ -304,6 +309,7 @@ class Trainer:
                 info_loss = 'Training Losses'
                 for loss_name, loss_value in self.loss_dict.items():
                     info_loss += ', {}: {:.3f}'.format(loss_name, loss_value)
+                    writer.log_scalar(loss_name, loss_value)
                 logger.info(' '.join((info_progress, info_loss)))
         info_loss = '@==Final== Epoch[{0}/{1}]  Training Loss: {loss.avg:.3f}  '.format(epoch, args.epochs, loss=self.loss_log)
         logger.info(info_loss)
@@ -315,11 +321,12 @@ class Trainer:
 
 
 def main():
-
     trainer = Trainer(
         data_loaders=init_data_loaders(to_be_distributed),
         model_opt_lrsch=init_models_optimizers(args.epochs, to_be_distributed)
     )
+    
+    logger.info(pprint.pformat(config.__dict__))
 
     for epoch in range(epoch_st, args.epochs+1):
         train_loss = trainer.train_epoch(epoch)
@@ -332,6 +339,8 @@ def main():
             )
     if to_be_distributed:
         destroy_process_group()
+        
+    logger.close()
 
 if __name__ == '__main__':
     main()

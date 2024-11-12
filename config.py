@@ -5,17 +5,13 @@ import math
 class Config():
     def __init__(self) -> None:
         # PATH settings
-        # Make up your file system as: SYS_HOME_DIR/codes/dis/BiRefNet, SYS_HOME_DIR/datasets/dis/xx, SYS_HOME_DIR/weights/xx
-        self.sys_home_dir = [os.path.expanduser('~'), '/mnt/data'][0]   # Default, custom
-        # self.data_root_dir = os.path.join(self.sys_home_dir, 'datasets/dis')
-        # self.data_root_dir = "/root/group-trainee/cgw/datasets/public/HQSeg-44K"
         self.data_root_dir = "/data_ssd/datasets/SegRefineDatasets"
 
         # TASK settings
-        self.task = ['sky1000', 'DIS5K', 'COD', 'HRSOD', 'General', 'General-2K', 'Matting'][0]
+        self.task = ['sky', 'DIS5K', 'COD', 'HRSOD', 'General', 'General-2K', 'Matting'][0]
         self.testsets = {
             # Benchmarks
-            'sky1000': 'val',
+            'sky': 'sky1000/val',
             'DIS5K': ','.join(['DIS-VD', 'DIS-TE1', 'DIS-TE2', 'DIS-TE3', 'DIS-TE4']),
             'COD': ','.join(['CHAMELEON', 'NC4K', 'TE-CAMO', 'TE-COD10K']),
             'HRSOD': ','.join(['DAVIS-S', 'TE-HRSOD', 'TE-UHRSD', 'DUT-OMRON', 'TE-DUTS']),
@@ -26,7 +22,7 @@ class Config():
         }[self.task]
         datasets_all = '+'.join([ds for ds in (os.listdir(os.path.join(self.data_root_dir, self.task)) if os.path.isdir(os.path.join(self.data_root_dir, self.task)) else []) if ds not in self.testsets.split(',')])
         self.training_set = {
-            'sky1000': 'train',
+            'sky': 'sky1000/train+wb_917/train+wb_917/val',
             'DIS5K': ['DIS-TR', 'DIS-TR+DIS-TE1+DIS-TE2+DIS-TE3+DIS-TE4'][0],
             'COD': 'TR-COD10K+TR-CAMO',
             'HRSOD': ['TR-DUTS', 'TR-HRSOD', 'TR-UHRSD', 'TR-DUTS+TR-HRSOD', 'TR-DUTS+TR-UHRSD', 'TR-HRSOD+TR-UHRSD', 'TR-DUTS+TR-HRSOD+TR-UHRSD'][5],
@@ -61,7 +57,7 @@ class Config():
         self.finetune_last_epochs = [
             0,
             {
-                'sky1000': -40,
+                'sky': -40,
                 'DIS5K': -40,
                 'COD': -20,
                 'HRSOD': -20,
@@ -190,7 +186,7 @@ class Config():
             with open(run_sh_file[0], 'r') as f:
                 lines = f.readlines()
                 self.save_last = int([l.strip() for l in lines if '"{}")'.format(self.task) in l and 'val_last=' in l][0].split('val_last=')[-1].split()[0])
-                self.save_step = int([l.strip() for l in lines if '"{}")'.format(self.task) in l and 'step=' in l][0].split('step=')[-1].split()[0])
+                self.save_step = int([l.strip() for l in lines if '"{}")'.format(self.task) in l and 'step=' in l][0].split('step=')[-1].split()[0])     
 
 
 # Return task for choosing settings in shell scripts.
