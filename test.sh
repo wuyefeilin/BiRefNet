@@ -1,24 +1,31 @@
-devices=${1:-0}
-pred_root=${2:-e_preds}
+echo Evaluation started at $(date)
 
-# Inference
-
-CUDA_VISIBLE_DEVICES=${devices} python inference.py --pred_root ${pred_root}
+export CUDA_VISIBLE_DEVICES=0
+test_dir="sky1000/val"
+img_root="/data_ssd/datasets/SegRefineDatasets/${test_dir}/image"
+exp="exp2-2"
+model_name="epoch_150"
+model_path="output/${exp}/${model_name}.pth"
+output="output/${exp}/${test_dir}_${model_name}"
+# python predict.py \
+#     --img_root ${img_root} \
+#     --ckpt $model_path \
+#     --output $output
 
 echo Inference finished at $(date)
-
 # Evaluation
-log_dir=e_logs && mkdir ${log_dir}
-
+log_dir="${output}_logs" && mkdir -p $log_dir
+save_dir="${output}_results"
+pred_root="${output}"
+# gt_root=(`echo ${img_root} | tr 'image' 'alpha'`) 
+gt_root=`echo ${img_root} | sed 's/image/alpha/g'`
 task=$(python3 config.py --print_task)
-testsets=$(python3 config.py --print_testsets)
+python eval_existingOnes.py \
+    --pred_root ${pred_root} \
+    --gt_root $gt_root \
+    --save_dir $save_dir \
+    --check_integrity True \
 
-testsets=(`echo ${testsets} | tr ',' ' '`) && testsets=${testsets[@]}
-
-for testset in ${testsets}; do
-    # python eval_existingOnes.py --pred_root ${pred_root} --data_lst ${testset} > ${log_dir}/eval_${testset}.out
-    nohup python eval_existingOnes.py --pred_root ${pred_root} --data_lst ${testset} > ${log_dir}/eval_${testset}.out 2>&1 &
-done
-
+    # > ${log_dir}/eval.out 2>&1 
 
 echo Evaluation started at $(date)
