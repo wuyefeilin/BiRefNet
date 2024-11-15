@@ -1,11 +1,13 @@
 #!/bin/bash
-export CUDA_VISIBLE_DEVICES=0
-# test_dir="test"
-test_dir="jira_1107"
-exp="sky1000"
-model="ckpt/${exp}/epoch_150.pth"
-output="ckpt/${exp}/${test_dir}_model_150"
+export CUDA_VISIBLE_DEVICES=2
+test_dir="test"
+# test_dir="jira_1107"
+img_root="/root/cgw/SegRefine/data/sky_test/${test_dir}"
+exp="exp2-1"
+model_name="epoch_150"
+model_path="output/${exp}/${model_name}.pth"
+output="output/${exp}/${test_dir}_${model_name}_resize_area"
 python predict.py \
-    --img_root "/root/cgw/SegRefine/data/sky_test/${test_dir}" \
-    --ckpt $model \
+    --img_root ${img_root} \
+    --ckpt $model_path \
     --output $output
