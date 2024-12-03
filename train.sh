@@ -6,7 +6,7 @@ ckpt_dir=$2
 
 task=$(python3 config.py --print_task)
 case "${task}" in
-    "sky") epochs=150 && val_last=150 && step=5 ;;
+    "sky") epochs=30 && val_last=30 && step=1 ;;
     "DIS5K") epochs=600 && val_last=50 && step=5 ;;
     "COD") epochs=150 && val_last=50 && step=5 ;;
     "HRSOD") epochs=150 && val_last=50 && step=5 ;;
