@@ -1,5 +1,7 @@
 import os
+
 import cv2
+import numpy as np
 from tqdm import tqdm
 from PIL import Image
 from torch.utils import data
@@ -59,9 +61,16 @@ class MyData(data.Dataset):
         for dataset in datasets.split('+'):
             image_root = os.path.join(dataset_root, dataset, 'image')
             image_paths += [os.path.join(image_root, p) for p in os.listdir(image_root) if any(p.endswith(ext) for ext in valid_extensions)]
+            print(f'Found {len(image_paths)} images to {dataset}')
         self.image_paths = []
         self.label_paths = []
         for p in image_paths:
+            # sky_negtinve没有gt， label为""代替
+            if "sky_negtive" in p:
+                self.label_paths.append("")
+                self.image_paths.append(p)
+                continue
+            
             ## 'image' and 'alpha' may need modifying
             p_gt = p.replace('/image/', '/alpha/')[:-(len(p.split('.')[-1])+1)] + '.png'
             if not os.path.exists(p_gt):
@@ -70,8 +79,7 @@ class MyData(data.Dataset):
             if os.path.exists(p_gt):
                 self.label_paths.append(p_gt)
                 self.image_paths.append(p)
-                file_exists = True
-            if not file_exists:
+            else:
                 print('Not exists:', p_gt)
         print('total datasets: ', len(self.image_paths))
 
@@ -102,7 +110,10 @@ class MyData(data.Dataset):
             class_label = self.class_labels_loaded[index] if self.is_train and config.auxiliary_classification else -1
         else:
             image = path_to_image(self.image_paths[index], size=config.size, color_type='rgb')
-            label = path_to_image(self.label_paths[index], size=config.size, color_type='gray')
+            if self.label_paths[index] == "":
+                label = path_to_image(np.zeros(config.size), color_type='gray')
+            else:
+                label = path_to_image(self.label_paths[index], size=config.size, color_type='gray')
             class_label = self.cls_name2id[self.label_paths[index].split('/')[-1].split('#')[3]] if self.is_train and config.auxiliary_classification else -1
 
         # loading image and label
