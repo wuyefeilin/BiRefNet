@@ -20,6 +20,7 @@ from utils import Logger, AverageMeter, set_seed, check_state_dict, BoardLogger
 
 parser = argparse.ArgumentParser(description='')
 parser.add_argument('--resume', default=None, type=str, help='path to latest checkpoint')
+parser.add_argument('--pretrained', default=None, type=str, help='path to pretrained checkpoint')
 parser.add_argument('--epochs', default=120, type=int)
 parser.add_argument('--trainset', default='DIS5K', type=str, help="Options: 'DIS5K'")
 parser.add_argument('--ckpt_dir', default=None, help='Temporary folder')
@@ -86,7 +87,7 @@ def init_data_loaders(to_be_distributed):
 
 def init_models_optimizers(epochs, to_be_distributed):
     model = BiRefNet(bb_pretrained=True)
-    if args.resume:
+    if args.resume: # 感觉有点问题，只resume了model和epoch， optimizter没有恢复
         if os.path.isfile(args.resume):
             logger.info("=> loading checkpoint '{}'".format(args.resume))
             state_dict = torch.load(args.resume, map_location='cpu')
@@ -96,6 +97,15 @@ def init_models_optimizers(epochs, to_be_distributed):
             epoch_st = int(args.resume.rstrip('.pth').split('epoch_')[-1]) + 1
         else:
             logger.info("=> no checkpoint found at '{}'".format(args.resume))
+    if args.pretrained:
+        if os.path.isfile(args.pretrained):
+            logger.info("=> loading pretrained checkpoint '{}'".format(args.pretrained))
+            state_dict = torch.load(args.pretrained, map_location='cpu')
+            state_dict = check_state_dict(state_dict)
+            model.load_state_dict(state_dict)
+        else:
+            logger.info("=> no checkpoint found at '{}'".format(args.pretrained))
+        
     if to_be_distributed:
         model = model.to(device)
         model = DDP(model, device_ids=[device])
@@ -178,7 +188,7 @@ class Trainer:
                         _gdt_pred = nn.functional.interpolate(_gdt_pred, size=_gdt_label.shape[2:], mode='bilinear', align_corners=True)#.sigmoid()
                         # _gdt_label = _gdt_label.sigmoid()
                         loss_gdt = self.criterion_gdt(_gdt_pred, _gdt_label) if _idx == 0 else self.criterion_gdt(_gdt_pred, _gdt_label) + loss_gdt
-                    # self.loss_dict['loss_gdt'] = loss_gdt.item()
+                    self.loss_dict['loss_gdt'] = loss_gdt.item()
                 if None in class_preds_lst:
                     loss_cls = 0.
                 else:
