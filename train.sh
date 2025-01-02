@@ -6,7 +6,7 @@ ckpt_dir=$2
 
 task=$(python3 config.py --print_task)
 case "${task}" in
-    "sky") epochs=30 && val_last=30 && step=1 ;;
+    "sky") epochs=40 && val_last=30 && step=1 ;;
     "DIS5K") epochs=600 && val_last=50 && step=5 ;;
     "COD") epochs=150 && val_last=50 && step=5 ;;
     "HRSOD") epochs=150 && val_last=50 && step=5 ;;
@@ -30,14 +30,14 @@ then
     train.py --ckpt_dir ${ckpt_dir} \
         --epochs ${epochs} \
         --dist ${to_be_distributed} \
-        --resume xx/xx-epoch_244.pth
+        --pretrained /root/cgw/SegRefine/BiRefNet/output/exp3/epoch_30.pth
 else
     echo "Single-GPU mode received..."
     CUDA_VISIBLE_DEVICES=${devices} \
     python train.py --ckpt_dir ${ckpt_dir} \
         --epochs ${epochs} \
         --dist ${to_be_distributed} \
-        --resume xx/xx-epoch_244.pth
+        --pretrained /root/cgw/SegRefine/BiRefNet/output/exp3/epoch_30.pth
 fi
 
 echo Training finished at $(date)

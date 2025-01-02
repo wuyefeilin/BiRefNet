@@ -5,7 +5,7 @@ import math
 class Config():
     def __init__(self) -> None:
         # PATH settings
-        self.data_root_dir = "/data_ssd/datasets/SegRefineDatasets"
+        self.data_root_dir = "SegRefineDatasets" #"/data_ssd/datasets/SegRefineDatasets"
 
         # TASK settings
         self.task = ['sky', 'DIS5K', 'COD', 'HRSOD', 'General', 'General-2K', 'Matting'][0]
@@ -22,7 +22,14 @@ class Config():
         }[self.task]
         datasets_all = '+'.join([ds for ds in (os.listdir(os.path.join(self.data_root_dir, self.task)) if os.path.isdir(os.path.join(self.data_root_dir, self.task)) else []) if ds not in self.testsets.split(',')])
         self.training_set = {
-            'sky': 'sky1000/train+wb_917/train+wb_917/val+sky_merged/sky51200+sky_merged/sky10240',
+            # 'sky': 'sky1000/train+wb_917/train+wb_917/val+sky_merged/sky51200+sky_merged/sky10240',
+            'sky': 'sky1000/train+sky1000/train+sky1000/val+sky1000/val' \
+                    '+wb_917/train+wb_917/val+wb_917/train+wb_917/val' \
+                    '+entityseg_skyfine+entityseg_skyfine' \
+                    '+sky_merged/sky_entityseg_20480' \
+                    '+sky_merged/sky10240',
+                    # '+sky_merged/sky51200' \
+                    # '+sky_negtive',
             'DIS5K': ['DIS-TR', 'DIS-TR+DIS-TE1+DIS-TE2+DIS-TE3+DIS-TE4'][0],
             'COD': 'TR-COD10K+TR-CAMO',
             'HRSOD': ['TR-DUTS', 'TR-HRSOD', 'TR-UHRSD', 'TR-DUTS+TR-HRSOD', 'TR-DUTS+TR-UHRSD', 'TR-HRSOD+TR-UHRSD', 'TR-DUTS+TR-HRSOD+TR-UHRSD'][5],
@@ -58,7 +65,7 @@ class Config():
         self.finetune_last_epochs = [
             0,
             {
-                'sky': -40,
+                'sky': -8,
                 'DIS5K': -40,
                 'COD': -20,
                 'HRSOD': -20,
@@ -67,7 +74,7 @@ class Config():
                 'Matting': -20,
             }[self.task]
         ][1]    # choose 0 to skip
-        self.lr = (1e-4 if 'DIS5K' in self.task else 1e-5) * math.sqrt(self.batch_size / 4)     # DIS needs high lr to converge faster. Adapt the lr linearly
+        self.lr = 1e-6 * math.sqrt(self.batch_size / 4)     # DIS needs high lr to converge faster. Adapt the lr linearly
         self.size = (1024, 1024) if self.task not in ['General-2K'] else (2560, 1440)   # wid, hei
         self.num_workers = max(4, self.batch_size)          # will be decrease to min(it, batch_size) at the initialization of the data_loader
 
