@@ -5,7 +5,7 @@ import math
 class Config():
     def __init__(self) -> None:
         # PATH settings
-        self.data_root_dir = "SegRefineDatasets" #"/data_ssd/datasets/SegRefineDatasets"
+        self.data_root_dir = "/data_ssd/datasets/SegRefineDatasets"
 
         # TASK settings
         self.task = ['sky', 'DIS5K', 'COD', 'HRSOD', 'General', 'General-2K', 'Matting'][0]
@@ -27,7 +27,9 @@ class Config():
                     '+wb_917/train+wb_917/val+wb_917/train+wb_917/val' \
                     '+entityseg_skyfine+entityseg_skyfine' \
                     '+sky_merged/sky_entityseg_20480' \
-                    '+sky_merged/sky10240',
+                    '+sky_merged/sky10240' \
+                    '+waibao20241223' \
+                    '+MaSS13K-sky/train+MaSS13K-sky/val+MaSS13K-sky/test',
                     # '+sky_merged/sky51200' \
                     # '+sky_negtive',
             'DIS5K': ['DIS-TR', 'DIS-TR+DIS-TE1+DIS-TE2+DIS-TE3+DIS-TE4'][0],
