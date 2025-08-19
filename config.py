@@ -5,7 +5,7 @@ import math
 class Config():
     def __init__(self) -> None:
         # PATH settings
-        self.data_root_dir = "/data_ssd/datasets/SegRefineDatasets"
+        self.data_root_dir = "/data_ssd/datasets/skySeg"
 
         # TASK settings
         self.task = ['sky', 'DIS5K', 'COD', 'HRSOD', 'General', 'General-2K', 'Matting'][0]
@@ -29,7 +29,8 @@ class Config():
                     '+sky_merged/sky_entityseg_20480' \
                     '+sky_merged/sky10240' \
                     '+waibao20241223' \
-                    '+MaSS13K-sky/train+MaSS13K-sky/val+MaSS13K-sky/test',
+                    '+MaSS13K-sky/train+MaSS13K-sky/val+MaSS13K-sky/test' \
+                    '+sky_merged/sky_night_10240',
                     # '+sky_merged/sky51200' \
                     # '+sky_negtive',
             'DIS5K': ['DIS-TR', 'DIS-TR+DIS-TE1+DIS-TE2+DIS-TE3+DIS-TE4'][0],
@@ -67,7 +68,7 @@ class Config():
         self.finetune_last_epochs = [
             0,
             {
-                'sky': -8,
+                'sky': -4,
                 'DIS5K': -40,
                 'COD': -20,
                 'HRSOD': -20,
@@ -169,7 +170,7 @@ class Config():
 
         # PATH settings - inactive
         # self.weights_root_dir = os.path.join(self.sys_home_dir, 'weights/cv')
-        self.weights_root_dir = "/root/cgw/SegRefine/BiRefNet/pretrained_models"
+        self.weights_root_dir = "/root/cgw/SkyReplacement/sky_seg/BiRefNet/pretrained_models"
         self.weights = {
             'pvt_v2_b2': os.path.join(self.weights_root_dir, 'pvt_v2_b2.pth'),
             'pvt_v2_b5': os.path.join(self.weights_root_dir, ['pvt_v2_b5.pth', 'pvt_v2_b5_22k.pth'][0]),
